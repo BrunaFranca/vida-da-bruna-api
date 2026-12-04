@@ -4,6 +4,7 @@ Contexto para assistentes de IA neste repositório.
 
 - **O que é:** a API em Go do app pessoal Vida da Bruna, e ao mesmo tempo um lab público de SRE da Bruna (DevOps/SRE). O app em si fica num repo privado separado (`vida-da-bruna`).
 - **Repo público:** nunca colocar dados pessoais ou financeiros, nem código/config de empregador.
+- **Documentação:** índice em `docs/README.md` (arquitetura, referência da API, SLOs, operação, runbooks). Mudou comportamento, muda a doc no mesmo commit.
 - **Plano e etapas:** `docs/adr/0001-lab-sre-api-go.md`. Atualizar o status lá ao concluir cada etapa.
 - **Idioma:** comentários, commits e docs em português. Conventional Commits.
 - **Antes de commit:** `go vet ./...` e os testes precisam passar. No Windows dela o Smart App Control bloqueia o binário de teste; rodar dentro do container (com o `db` do Compose no ar):
