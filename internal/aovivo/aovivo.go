@@ -50,6 +50,9 @@ func (h *Hub) Assinar(ctx context.Context, col string) (<-chan Mudanca, func()) 
 		once.Do(func() {
 			h.mu.Lock()
 			delete(h.assinadas[col], c)
+			if len(h.assinadas[col]) == 0 {
+				delete(h.assinadas, col) // não deixa entrada vazia para cada coleção já assinada
+			}
 			h.mu.Unlock()
 			h.abertas.Add(context.Background(), -1)
 		})
@@ -71,7 +74,8 @@ func (h *Hub) publicar(m Mudanca) {
 func (h *Hub) Escutar(ctx context.Context, db *pgxpool.Pool, log *slog.Logger) {
 	espera := time.Second
 	for ctx.Err() == nil {
-		err := h.escutarUmaVez(ctx, db)
+		// conectou de novo: a próxima queda volta a esperar pouco (o backoff recomeça)
+		err := h.escutarUmaVez(ctx, db, func() { espera = time.Second })
 		if ctx.Err() != nil {
 			return
 		}
@@ -85,7 +89,7 @@ func (h *Hub) Escutar(ctx context.Context, db *pgxpool.Pool, log *slog.Logger) {
 	}
 }
 
-func (h *Hub) escutarUmaVez(ctx context.Context, db *pgxpool.Pool) error {
+func (h *Hub) escutarUmaVez(ctx context.Context, db *pgxpool.Pool, conectou func()) error {
 	conn, err := db.Acquire(ctx)
 	if err != nil {
 		return err
@@ -94,6 +98,7 @@ func (h *Hub) escutarUmaVez(ctx context.Context, db *pgxpool.Pool) error {
 	if _, err := conn.Exec(ctx, "LISTEN docs"); err != nil {
 		return err
 	}
+	conectou()
 	// Ao reconectar, avisa todo mundo: pode ter havido mudança enquanto estávamos fora.
 	h.avisarTodos()
 	for {
